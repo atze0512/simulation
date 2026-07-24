@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>스마트팩토리 원거리 센서 배선 분석 시뮬레이터</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root{
+    --navy-900:#10233b;
+    --navy-700:#1c3a5e;
+    --steel-500:#3d6d94;
+    --steel-200:#c9dbe9;
+    --bg:#f4f7fa;
+    --panel:#ffffff;
+    --line:#d7e1ea;
+    --amber:#c9781c;
+    --amber-bg:#fdf1e2;
+    --ok-green:#1f7a4d;
+    --ok-bg:#e9f7ef;
+    --warn-red:#b3382c;
+    --warn-bg:#fbeae8;
+    --text-main:#1b2733;
+    --text-sub:#5b6b78;
+    --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+    background:var(--bg);
+    color:var(--text-main);
+    line-height:1.6;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 16px 60px;}
+
+  header.top{
+    background:linear-gradient(135deg,var(--navy-900),var(--navy-700));
+    color:#fff;
+    border-radius:12px;
+    padding:26px 24px;
+    margin-bottom:18px;
+    position:relative;
+    overflow:hidden;
+  }
+  header.top::before{
+    content:"";
+    position:absolute; right:-40px; top:-40px;
+    width:200px; height:200px;
+    background:radial-gradient(circle, rgba(255,255,255,0.08), transparent 70%);
+  }
+  header.top h1{
+    margin:0 0 6px;
+    font-size:1.5rem;
+    letter-spacing:0.2px;
+  }
+  header.top .badge{
+    display:inline-block;
+    font-size:0.72rem;
+    background:rgba(255,255,255,0.14);
+    border:1px solid rgba(255,255,255,0.3);
+    padding:3px 10px;
+    border-radius:20px;
+    margin-bottom:10px;
+    letter-spacing:0.5px;
+  }
+  header.top p.desc{
+    margin:8px 0 0;
+    font-size:0.92rem;
+    color:#dce6f0;
+    max-width:760px;
+  }
+
+  .caution{
+    background:var(--amber-bg);
+    border:1px solid #eccb99;
+    border-left:5px solid var(--amber);
+    border-radius:8px;
+    padding:12px 16px;
+    font-size:0.86rem;
+    color:#6b4610;
+    margin-bottom:22px;
+  }
+
+  section.panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:20px;
+    margin-bottom:20px;
+  }
+  section.panel > h2{
+    margin:0 0 14px;
+    font-size:1.08rem;
+    color:var(--navy-900);
+    padding-bottom:10px;
+    border-bottom:2px solid var(--steel-200);
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  section.panel > h2 .tag{
+    font-size:0.68rem;
+    background:var(--steel-500);
+    color:#fff;
+    padding:2px 8px;
+    border-radius:5px;
+    font-weight:600;
+    letter-spacing:0.4px;
+  }
+
+  .grid-input{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:14px 20px;
+  }
+  @media (max-width:640px){
+    .grid-input{grid-template-columns:1fr;}
+  }
+  .field label{
+    display:block;
+    font-size:0.82rem;
+    color:var(--text-sub);
+    margin-bottom:5px;
+    font-weight:600;
+  }
+  .field input, .field select{
+    width:100%;
+    padding:9px 10px;
+    border:1px solid var(--line);
+    border-radius:7px;
+    font-size:0.95rem;
+    background:#fbfcfd;
+    color:var(--text-main);
+  }
+  .field input:focus, .field select:focus{
+    outline:2px solid var(--steel-500);
+    outline-offset:1px;
+    background:#fff;
+  }
+  .field .unit-hint{font-size:0.72rem;color:#8a99a6;margin-top:3px;}
+
+  .btn-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-top:18px;
+  }
+  button{
+    font-family:inherit;
+    font-size:0.88rem;
+    padding:10px 16px;
+    border-radius:8px;
+    border:1px solid var(--navy-700);
+    background:var(--navy-700);
+    color:#fff;
+    cursor:pointer;
+    font-weight:600;
+    transition:filter .15s;
+  }
+  button:hover{filter:brightness(1.1);}
+  button.secondary{
+    background:#fff;
+    color:var(--navy-700);
+    border:1px solid var(--steel-500);
+  }
+  button:focus-visible{outline:3px solid var(--amber);outline-offset:2px;}
+
+  #errorBox{
+    display:none;
+    background:var(--warn-bg);
+    border:1px solid #e3a89f;
+    border-left:5px solid var(--warn-red);
+    color:var(--warn-red);
+    padding:12px 16px;
+    border-radius:8px;
+    margin-top:14px;
+    font-size:0.88rem;
+    font-weight:600;
+  }
+
+  .card-grid{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:12px;
+  }
+  @media (max-width:900px){ .card-grid{grid-template-columns:repeat(2,1fr);} }
+  @media (max-width:480px){ .card-grid{grid-template-columns:1fr;} }
+  .card{
+    background:#fbfcfd;
+    border:1px solid var(--line);
+    border-radius:9px;
+    padding:13px 14px;
+  }
+  .card .label{font-size:0.76rem;color:var(--text-sub);margin-bottom:4px;font-weight:600;}
+  .card .value{font-size:1.15rem;font-weight:700;color:var(--navy-900);font-family:var(--mono);}
+  .card .value small{font-size:0.68rem;color:var(--text-sub);font-weight:500;}
+  .card.status-ok{border-left:5px solid var(--ok-green);}
+  .card.status-warn{border-left:5px solid var(--warn-red);}
+  .status-pill{
+    display:inline-block;
+    padding:4px 12px;
+    border-radius:20px;
+    font-size:0.85rem;
+    font-weight:700;
+  }
+  .status-pill.ok{background:var(--ok-bg);color:var(--ok-green);}
+  .status-pill.warn{background:var(--warn-bg);color:var(--warn-red);}
+
+  table.data-table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:0.86rem;
+    min-width:640px;
+  }
+  table.data-table th, table.data-table td{
+    padding:8px 10px;
+    border-bottom:1px solid var(--line);
+    text-align:center;
+  }
+  table.data-table thead th{
+    background:var(--navy-900);
+    color:#fff;
+    font-weight:600;
+    font-size:0.8rem;
+  }
+  table.data-table tbody tr:nth-child(even){background:#f7fafc;}
+  table.data-table td.warn-cell{color:var(--warn-red);font-weight:700;}
+  table.data-table td.ok-cell{color:var(--ok-green);font-weight:700;}
+  .table-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;}
+
+  .chart-box{
+    background:#fbfcfd;
+    border:1px solid var(--line);
+    border-radius:9px;
+    padding:14px;
+    margin-bottom:18px;
+  }
+  .chart-box h3{margin:0 0 10px;font-size:0.95rem;color:var(--navy-900);}
+  .chart-holder{position:relative;height:280px;}
+
+  .slider-box{margin-top:6px;}
+  input[type=range]{
+    width:100%;
+    accent-color:var(--steel-500);
+  }
+  .slider-readout{
+    display:flex;
+    justify-content:space-between;
+    font-size:0.82rem;
+    color:var(--text-sub);
+    margin-top:6px;
+  }
+  .slider-result{
+    margin-top:14px;
+    padding:12px 14px;
+    border-radius:8px;
+    background:#fbfcfd;
+    border:1px solid var(--line);
+  }
+
+  .analysis-box{
+    background:#fbfcfd;
+    border:1px solid var(--line);
+    border-left:5px solid var(--steel-500);
+    border-radius:8px;
+    padding:14px 16px;
+    font-size:0.9rem;
+    white-space:pre-wrap;
+  }
+
+  .learn-item{margin-bottom:14px;}
+  .learn-item h4{
+    margin:0 0 4px;
+    color:var(--navy-900);
+    font-size:0.95rem;
+  }
+  .learn-item p{margin:0;font-size:0.88rem;color:var(--text-main);}
+
+  ul.limit-list{margin:0;padding-left:20px;font-size:0.86rem;color:var(--text-sub);}
+  ul.limit-list li{margin-bottom:5px;}
+
+  .rec-note{font-size:0.78rem;color:var(--text-sub);margin-top:8px;}
+
+  footer.note{
+    text-align:center;
+    font-size:0.76rem;
+    color:#93a1ac;
+    margin-top:30px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <span class="badge">고2 물리학 탐구보고서 · 전기회로 시뮬레이터</span>
+    <h1>스마트팩토리 원거리 센서 배선 분석 시뮬레이터</h1>
+    <p class="desc">전선은 저항이 완전히 0이 아니므로 센서까지의 거리가 멀어지면 일부 전압이 전선에서 감소할 수 있습니다.
+    이 웹앱은 배선의 길이, 굵기와 전류에 따른 전압강하를 비교하는 교육용 시뮬레이터입니다.</p>
+  </header>
+
+  <div class="caution">
+    ⚠ 본 계산은 직류회로의 이상적인 조건을 이용한 교육용 결과입니다. 실제 전기설비 설계에는 제품 규격과 한국전기설비규정, 전문가의 검토가 필요합니다.
+  </div>
+
+  <!-- 입력 설정 -->
+  <section class="panel">
+    <h2><span class="tag">INPUT</span>입력 설정</h2>
+    <div class="grid-input">
+      <div class="field">
+        <label for="inVoltage">공급전압 (V)</label>
+        <input type="number" id="inVoltage" value="24" step="0.1">
+      </div>
+      <div class="field">
+        <label for="inDistance">센서까지의 편도 거리 (m)</label>
+        <input type="number" id="inDistance" value="100" step="1">
+      </div>
+      <div class="field">
+        <label for="inArea">전선 단면적 (mm²)</label>
+        <input type="number" id="inArea" value="0.5" step="0.01">
+      </div>
+      <div class="field">
+        <label for="inCurrent">센서 소비전류 (A)</label>
+        <input type="number" id="inCurrent" value="0.20" step="0.01">
+      </div>
+      <div class="field">
+        <label for="inMinVoltage">센서 최소 작동전압 (V)</label>
+        <input type="number" id="inMinVoltage" value="22" step="0.1">
+      </div>
+      <div class="field">
+        <label for="inMaterial">전선 재료</label>
+        <select id="inMaterial">
+          <option value="copper">구리 (0.0168 Ω·mm²/m)</option>
+          <option value="aluminum">알루미늄 (0.0282 Ω·mm²/m)</option>
+          <option value="custom">사용자 직접 입력</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="inResistivity">전선 비저항 (Ω·mm²/m)</label>
+        <input type="number" id="inResistivity" value="0.0168" step="0.0001">
+        <div class="unit-hint">재료를 선택하면 자동으로 입력됩니다. '사용자 직접 입력' 선택 시 수정 가능합니다.</div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button id="btnCalc">계산하기</button>
+      <button class="secondary" id="btnReset">기본값 복원</button>
+      <button class="secondary" id="btnCompare">조건 비교하기</button>
+      <button class="secondary" id="btnCSV">결과표 CSV 저장</button>
+      <button class="secondary" id="btnCopyAnalysis">결과 해석 복사</button>
+    </div>
+
+    <div id="errorBox"></div>
+  </section>
+
+  <!-- 결과 요약 -->
+  <section class="panel">
+    <h2><span class="tag">RESULT</span>결과 요약</h2>
+    <div class="card-grid" id="resultCards">
+      <!-- JS로 채워짐 -->
+    </div>
+  </section>
+
+  <!-- 거리 슬라이더 -->
+  <section class="panel">
+    <h2><span class="tag">LIVE</span>거리 슬라이더로 즉시 확인하기</h2>
+    <p style="font-size:0.86rem;color:var(--text-sub);margin-top:0;">전선 단면적, 소비전류, 비저항, 공급전압은 위 입력값을 그대로 사용하고, 거리만 0~300m 사이에서 바꿔볼 수 있습니다.</p>
+    <div class="slider-box">
+      <input type="range" id="distSlider" min="0" max="300" step="1" value="100">
+      <div class="slider-readout">
+        <span>0m</span>
+        <span id="distSliderVal">현재: 100m</span>
+        <span>300m</span>
+      </div>
+    </div>
+    <div class="slider-result" id="sliderResultBox"></div>
+  </section>
+
+  <!-- 비교 시뮬레이션 1: 거리 -->
+  <section class="panel">
+    <h2><span class="tag">COMPARE 1</span>거리 변화에 따른 비교 (단면적·전류 고정)</h2>
+    <div class="table-scroll">
+      <table class="data-table" id="tableDistance"></table>
+    </div>
+  </section>
+
+  <!-- 비교 시뮬레이션 2: 단면적 -->
+  <section class="panel">
+    <h2><span class="tag">COMPARE 2</span>전선 단면적 변화에 따른 비교 (편도거리 100m 고정)</h2>
+    <div class="table-scroll">
+      <table class="data-table" id="tableArea"></table>
+    </div>
+  </section>
+
+  <!-- 비교 시뮬레이션 3: 전류 -->
+  <section class="panel">
+    <h2><span class="tag">COMPARE 3</span>센서 소비전류 변화에 따른 비교 (거리·단면적 고정)</h2>
+    <div class="table-scroll">
+      <table class="data-table" id="tableCurrent"></table>
+    </div>
+    <p style="font-size:0.85rem;color:var(--text-sub);margin-bottom:0;">전류가 커질수록 전압강하는 전류에 정비례하여 증가하고, 전력손실은 전류의 제곱에 비례하여 훨씬 빠르게 증가합니다.</p>
+  </section>
+
+  <!-- 그래프 -->
+  <section class="panel">
+    <h2><span class="tag">GRAPH</span>그래프로 확인하기</h2>
+
+    <div class="chart-box">
+      <h3>그래프 1. 센서 설치 거리에 따른 전달전압 변화</h3>
+      <div class="chart-holder"><canvas id="chart1"></canvas></div>
+    </div>
+
+    <div class="chart-box">
+      <h3>그래프 2. 전선 단면적에 따른 전압강하 변화</h3>
+      <div class="chart-holder"><canvas id="chart2"></canvas></div>
+    </div>
+
+    <div class="chart-box">
+      <h3>그래프 3. 센서 소비전류에 따른 전력손실 변화</h3>
+      <div class="chart-holder"><canvas id="chart3"></canvas></div>
+    </div>
+  </section>
+
+  <!-- 추천 단면적 -->
+  <section class="panel">
+    <h2><span class="tag">RECOMMEND</span>전선 단면적 추천</h2>
+    <div id="recommendBox" class="card" style="max-width:420px;"></div>
+    <p class="rec-note">이 값은 전압강하만 고려한 교육용 추천값입니다. 실제 전선 선정에는 허용전류, 온도, 설치방법과 안전기준을 함께 고려해야 합니다.</p>
+  </section>
+
+  <!-- 자동 결과 해석 -->
+  <section class="panel">
+    <h2><span class="tag">ANALYSIS</span>자동 결과 해석</h2>
+    <div class="analysis-box" id="analysisText"></div>
+  </section>
+
+  <!-- 학습 설명 -->
+  <section class="panel">
+    <h2><span class="tag">LEARN</span>배경 지식 알아보기</h2>
+    <div class="learn-item">
+      <h4>1. 전선의 길이와 저항</h4>
+      <p>같은 재료와 굵기의 전선이라도 길어질수록 전자가 이동해야 하는 거리가 길어지므로 저항이 커집니다.</p>
+    </div>
+    <div class="learn-item">
+      <h4>2. 전선의 굵기와 저항</h4>
+      <p>단면적이 큰 전선은 전류가 흐를 수 있는 통로가 넓어지므로 저항이 작아집니다.</p>
+    </div>
+    <div class="learn-item">
+      <h4>3. 전압강하</h4>
+      <p>전선에도 저항이 있으므로 전류가 흐르면 전선의 일부 구간에서 전압이 줄어듭니다. 따라서 전원에서 공급한 전압보다 센서에 실제로 전달되는 전압이 낮아질 수 있습니다.</p>
+    </div>
+    <div class="learn-item">
+      <h4>4. 전력손실</h4>
+      <p>전선의 저항 때문에 전기 에너지의 일부가 열에너지로 바뀌어 사라집니다. 전류가 커지면 전력손실은 훨씬 크게 늘어납니다.</p>
+    </div>
+    <div class="learn-item">
+      <h4>5. 스마트팩토리에서의 적용</h4>
+      <p>제어장치에서 멀리 떨어진 센서에는 긴 전선이 필요합니다. 전선이 너무 길거나 가늘면 센서에 필요한 전압이 충분히 전달되지 않아 작동이 불안정해질 수 있습니다. 따라서 거리, 전선 굵기, 센서 소비전류를 함께 고려해야 합니다.</p>
+    </div>
+  </section>
+
+  <!-- 한계 -->
+  <section class="panel">
+    <h2><span class="tag">LIMIT</span>이 시뮬레이터의 한계</h2>
+    <ul class="limit-list">
+      <li>직류회로와 일정한 센서 소비전류를 가정한 계산입니다.</li>
+      <li>전선의 온도 변화는 반영하지 않습니다.</li>
+      <li>접촉저항과 연결부의 손실은 반영하지 않습니다.</li>
+      <li>센서의 순간적인 소비전류 변화는 반영하지 않습니다.</li>
+      <li>실제 전기설비의 전선 선정에는 허용전류와 안전기준이 추가로 필요합니다.</li>
+      <li>이 웹앱은 교육용 시뮬레이션이며 실제 설계도구가 아닙니다.</li>
+    </ul>
+  </section>
+
+  <footer class="note">고등학교 2학년 물리학 탐구보고서 활용을 위해 제작된 교육용 웹앱입니다.</footer>
+</div>
+
+<script>
+/* ---------------------------------------------------
+   상수 및 기본값
+--------------------------------------------------- */
+const MATERIALS = {
+  copper: 0.0168,
+  aluminum: 0.0282
+};
+const DEFAULTS = {
+  voltage: 24,
+  distance: 100,
+  area: 0.5,
+  current: 0.20,
+  minVoltage: 22,
+  material: "copper",
+  resistivity: 0.0168
+};
+const STANDARD_AREAS = [0.5, 0.75, 1.0, 1.5, 2.5, 4.0, 6.0];
+const DIST_LIST = [10, 50, 100, 150];
+const AREA_LIST = [0.5, 0.75, 1.0, 1.5];
+const CURRENT_LIST = [0.05, 0.10, 0.20, 0.30];
+
+let charts = {};
+
+/* ---------------------------------------------------
+   DOM 참조
+--------------------------------------------------- */
+const $ = (id) => document.getElementById(id);
+const elVoltage = $("inVoltage");
+const elDistance = $("inDistance");
+const elArea = $("inArea");
+const elCurrent = $("inCurrent");
+const elMinVoltage = $("inMinVoltage");
+const elMaterial = $("inMaterial");
+const elResistivity = $("inResistivity");
+const errorBox = $("errorBox");
+
+/* ---------------------------------------------------
+   유틸
+--------------------------------------------------- */
+function fmt(num, digits = 3) {
+  if (!isFinite(num)) return "-";
+  return num.toFixed(digits);
+}
+
+function showError(msg) {
+  errorBox.style.display = "block";
+  errorBox.textContent = "⚠ 입력 오류: " + msg;
+}
+function clearError() {
+  errorBox.style.display = "none";
+  errorBox.textContent = "";
+}
+
+/* 재료 선택에 따라 비저항 자동 입력 */
+function onMaterialChange() {
+  const mat = elMaterial.value;
+  if (mat === "custom") {
+    elResistivity.readOnly = false;
+    elResistivity.style.background = "#fff";
+  } else {
+    elResistivity.value = MATERIALS[mat];
+    elResistivity.readOnly = true;
+    elResistivity.style.background = "#eef2f5";
+  }
+}
+
+/* ---------------------------------------------------
+   입력값 읽기 & 검증
+--------------------------------------------------- */
+function readInputs() {
+  const vals = {
+    voltage: parseFloat(elVoltage.value),
+    distance: parseFloat(elDistance.value),
+    area: parseFloat(elArea.value),
+    current: parseFloat(elCurrent.value),
+    minVoltage: parseFloat(elMinVoltage.value),
+    resistivity: parseFloat(elResistivity.value)
+  };
+  return vals;
+}
+
+function validateInputs(v) {
+  if (Object.values(v).some((x) => typeof x !== "number" || isNaN(x))) {
+    throw new Error("모든 입력값은 숫자여야 합니다. 빈 칸이나 잘못된 문자가 있는지 확인하세요.");
+  }
+  if (v.voltage <= 0) {
+    throw new Error("공급전압은 0보다 커야 합니다. 공급전압 값을 확인하세요.");
+  }
+  if (v.distance < 0) {
+    throw new Error("센서까지의 편도 거리는 음수가 될 수 없습니다. 거리 값을 확인하세요.");
+  }
+  if (v.area <= 0) {
+    throw new Error("전선 단면적은 0보다 커야 합니다. 단면적 값을 확인하세요.");
+  }
+  if (v.current < 0) {
+    throw new Error("센서 소비전류는 음수가 될 수 없습니다. 소비전류 값을 확인하세요.");
+  }
+  if (v.resistivity <= 0) {
+    throw new Error("전선 비저항은 0보다 커야 합니다. 비저항 값을 확인하세요.");
+  }
+  if (v.minVoltage < 0) {
+    throw new Error("센서 최소 작동전압은 음수가 될 수 없습니다. 최소 작동전압 값을 확인하세요.");
+  }
+  if (v.minVoltage >= v.voltage) {
+    throw new Error("센서 최소 작동전압은 공급전압보다 작아야 합니다. 공급전압 또는 최소 작동전압 값을 확인하세요.");
+  }
+}
+
+/* ---------------------------------------------------
+   핵심 계산 함수
+   v = { voltage, distance, area, current, minVoltage, resistivity }
+--------------------------------------------------- */
+function calcCore(v) {
+  const totalLength = v.distance * 2;                       // m
+  const resistance = (v.resistivity * totalLength) / v.area; // Ω
+  const vdrop = v.current * resistance;                      // V
+  const vsensor = v.voltage - vdrop;                          // V
+  const ploss = v.current * v.current * resistance;           // W
+  const vdropPercent = (vdrop / v.voltage) * 100;              // %
+  const isOk = vsensor >= v.minVoltage;
+
+  if (!isFinite(resistance) || !isFinite(vdrop) || !isFinite(vsensor) || !isFinite(ploss)) {
+    throw new Error("계산 결과가 무한대이거나 숫자가 아닙니다. 입력값(특히 단면적, 거리)을 다시 확인하세요.");
+  }
+
+  // 최대 거리, 최소 단면적
+  let maxDistance = NaN;
+  let minArea = NaN;
+  let limitNote = "";
+  if (v.voltage <= v.minVoltage) {
+    limitNote = "공급전압 자체가 센서 최소 작동전압보다 낮아 정상 작동 조건을 만족할 수 없습니다.";
+  } else {
+    if (v.current > 0) {
+      maxDistance = ((v.voltage - v.minVoltage) * v.area) / (2 * v.resistivity * v.current);
+    } else {
+      maxDistance = Infinity;
+    }
+    minArea = (2 * v.resistivity * v.distance * v.current) / (v.voltage - v.minVoltage);
+  }
+
+  return {
+    totalLength, resistance, vdrop, vsensor, ploss, vdropPercent, isOk,
+    maxDistance, minArea, limitNote
+  };
+}
+
+function recommendArea(minArea) {
+  if (!isFinite(minArea)) return null;
+  for (const a of STANDARD_AREAS) {
+    if (a >= minArea) return a;
+  }
+  return STANDARD_AREAS[STANDARD_AREAS.length - 1]; // 표준값 중 가장 큰 값도 부족한 경우
+}
+
+/* ---------------------------------------------------
+   결과 카드 렌더링
+--------------------------------------------------- */
+function renderResultCards(v, r) {
+  const cards = [];
+  cards.push(["전체 전선 길이", fmt(r.totalLength) + " m", true]);
+  cards.push(["전선 저항", fmt(r.resistance) + " Ω", true]);
+  cards.push(["전압강하", fmt(r.vdrop) + " V", true]);
+  cards.push(["센서 전달전압", fmt(r.vsensor) + " V", r.isOk]);
+  cards.push(["전압강하율", fmt(r.vdropPercent) + " %", true]);
+  cards.push(["전력손실", fmt(r.ploss) + " W", true]);
+
+  if (r.limitNote) {
+    cards.push(["정상 작동 가능한 최대 거리", "계산 불가", false]);
+    cards.push(["필요한 최소 전선 단면적", "계산 불가", false]);
+  } else {
+    cards.push(["정상 작동 가능한 최대 거리", fmt(r.maxDistance) + " m", true]);
+    cards.push(["필요한 최소 전선 단면적", fmt(r.minArea) + " mm²", true]);
+  }
+
+  let html = "";
+  cards.forEach(([label, value, ok]) => {
+    const cls = ok ? "status-ok" : "status-warn";
+    html += `<div class="card ${cls}"><div class="label">${label}</div><div class="value">${value}</div></div>`;
+  });
+
+  // 센서 작동 상태 카드
+  if (r.limitNote) {
+    html += `<div class="card status-warn"><div class="label">센서 작동 상태</div><div class="value"><span class="status-pill warn">조건 불충족</span></div></div>`;
+  } else if (r.isOk) {
+    html += `<div class="card status-ok"><div class="label">센서 작동 상태</div><div class="value"><span class="status-pill ok">정상 작동 가능</span></div></div>`;
+  } else {
+    html += `<div class="card status-warn"><div class="label">센서 작동 상태</div><div class="value"><span class="status-pill warn">전압 부족 가능성</span></div></div>`;
+  }
+
+  $("resultCards").innerHTML = html;
+
+  // 추천 단면적 박스
+  const recBox = $("recommendBox");
+  if (r.limitNote) {
+    recBox.innerHTML = `<div class="label">전선 단면적 추천</div><div class="value" style="font-size:0.95rem;color:var(--warn-red);">${r.limitNote}</div>`;
+  } else {
+    const rec = recommendArea(r.minArea);
+    recBox.innerHTML = `<div class="label">계산된 최소 단면적: ${fmt(r.minArea)} mm²</div>
+      <div class="value">추천 표준 단면적: ${fmt(rec, 2)} mm²</div>`;
+  }
+}
+
+/* ---------------------------------------------------
+   비교표 렌더링
+--------------------------------------------------- */
+function buildRowsVaryingDistance(base, list) {
+  return list.map((d) => {
+    const rr = calcCore({ ...base, distance: d });
+    return { key: d, ...rr };
+  });
+}
+function buildRowsVaryingArea(base, list) {
+  return list.map((a) => {
+    const rr = calcCore({ ...base, area: a });
+    return { key: a, ...rr };
+  });
+}
+function buildRowsVaryingCurrent(base, list) {
+  return list.map((c) => {
+    const rr = calcCore({ ...base, current: c });
+    return { key: c, ...rr };
+  });
+}
+
+function statusCell(r) {
+  if (r.limitNote) return `<td class="warn-cell">조건 불충족</td>`;
+  return r.isOk
+    ? `<td class="ok-cell">정상 작동 가능</td>`
+    : `<td class="warn-cell">전압 부족 가능성</td>`;
+}
+
+function renderTableDistance(base) {
+  const rows = buildRowsVaryingDistance(base, DIST_LIST);
+  let html = `<thead><tr>
+    <th>편도 거리(m)</th><th>전체 전선 길이(m)</th><th>전선 저항(Ω)</th>
+    <th>전압강하(V)</th><th>센서 전달전압(V)</th><th>전력손실(W)</th><th>상태</th>
+  </tr></thead><tbody>`;
+  rows.forEach((r) => {
+    html += `<tr>
+      <td>${r.key}</td><td>${fmt(r.totalLength)}</td><td>${fmt(r.resistance)}</td>
+      <td>${fmt(r.vdrop)}</td><td>${fmt(r.vsensor)}</td><td>${fmt(r.ploss)}</td>
+      ${statusCell(r)}
+    </tr>`;
+  });
+  html += "</tbody>";
+  $("tableDistance").innerHTML = html;
+  return rows;
+}
+
+function renderTableArea(base) {
+  const fixedBase = { ...base, distance: 100 };
+  const rows = buildRowsVaryingArea(fixedBase, AREA_LIST);
+  let html = `<thead><tr>
+    <th>단면적(mm²)</th><th>전선 저항(Ω)</th><th>전압강하(V)</th>
+    <th>센서 전달전압(V)</th><th>전력손실(W)</th><th>상태</th>
+  </tr></thead><tbody>`;
+  rows.forEach((r) => {
+    html += `<tr>
+      <td>${r.key}</td><td>${fmt(r.resistance)}</td><td>${fmt(r.vdrop)}</td>
+      <td>${fmt(r.vsensor)}</td><td>${fmt(r.ploss)}</td>
+      ${statusCell(r)}
+    </tr>`;
+  });
+  html += "</tbody>";
+  $("tableArea").innerHTML = html;
+  return rows;
+}
+
+function renderTableCurrent(base) {
+  const rows = buildRowsVaryingCurrent(base, CURRENT_LIST);
+  let html = `<thead><tr>
+    <th>소비전류(A)</th><th>전선 저항(Ω)</th><th>전압강하(V)</th>
+    <th>센서 전달전압(V)</th><th>전력손실(W)</th><th>상태</th>
+  </tr></thead><tbody>`;
+  rows.forEach((r) => {
+    html += `<tr>
+      <td>${r.key}</td><td>${fmt(r.resistance)}</td><td>${fmt(r.vdrop)}</td>
+      <td>${fmt(r.vsensor)}</td><td>${fmt(r.ploss)}</td>
+      ${statusCell(r)}
+    </tr>`;
+  });
+  html += "</tbody>";
+  $("tableCurrent").innerHTML = html;
+  return rows;
+}
+
+/* ---------------------------------------------------
+   그래프
+--------------------------------------------------- */
+function destroyChart(key) {
+  if (charts[key]) { charts[key].destroy(); charts[key] = null; }
+}
+
+function renderChart1(base) {
+  const labels = [];
+  const dataV = [];
+  const pointColors = [];
+  for (let d = 0; d <= 300; d += 10) {
+    const rr = calcCore({ ...base, distance: d });
+    labels.push(d);
+    dataV.push(rr.vsensor);
+    pointColors.push(rr.isOk ? "#1f7a4d" : "#b3382c");
+  }
+  const minLine = labels.map(() => base.minVoltage);
+
+  destroyChart("c1");
+  charts.c1 = new Chart($("chart1").getContext("2d"), {
+    type: "line",
+    data: {
+      labels,
+      datasets: [
+        {
+          label: "센서 전달전압 (V)",
+          data: dataV,
+          borderColor: "#1c3a5e",
+          backgroundColor: "rgba(28,58,94,0.08)",
+          pointBackgroundColor: pointColors,
+          pointBorderColor: pointColors,
+          pointRadius: 2,
+          fill: true,
+          tension: 0.15
+        },
+        {
+          label: "최소 작동전압",
+          data: minLine,
+          borderColor: "#b3382c",
+          borderDash: [6, 5],
+          pointRadius: 0,
+          fill: false
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { title: { display: true, text: "편도 거리 (m)" } },
+        y: { title: { display: true, text: "전달전압 (V)" } }
+      },
+      plugins: {
+        tooltip: {
+          callbacks: {
+            label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(3)} V`
+          }
+        }
+      }
+    }
+  });
+}
+
+function renderChart2(base) {
+  const fixedBase = { ...base, distance: 100 };
+  const areas = [];
+  for (let a = 0.25; a <= 6.0; a += 0.25) areas.push(Math.round(a * 100) / 100);
+  const dataV = areas.map((a) => calcCore({ ...fixedBase, area: a }).vdrop);
+
+  destroyChart("c2");
+  charts.c2 = new Chart($("chart2").getContext("2d"), {
+    type: "line",
+    data: {
+      labels: areas,
+      datasets: [{
+        label: "전압강하 (V)",
+        data: dataV,
+        borderColor: "#3d6d94",
+        backgroundColor: "rgba(61,109,148,0.1)",
+        fill: true,
+        tension: 0.2,
+        pointRadius: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { title: { display: true, text: "전선 단면적 (mm²)" } },
+        y: { title: { display: true, text: "전압강하 (V)" } }
+      },
+      plugins: {
+        tooltip: {
+          callbacks: {
+            label: (ctx) => `전압강하: ${ctx.parsed.y.toFixed(3)} V`
+          }
+        }
+      }
+    }
+  });
+}
+
+function renderChart3(base) {
+  const currents = [];
+  for (let c = 0.01; c <= 0.50; c += 0.01) currents.push(Math.round(c * 100) / 100);
+  const dataP = currents.map((c) => calcCore({ ...base, current: c }).ploss);
+
+  destroyChart("c3");
+  charts.c3 = new Chart($("chart3").getContext("2d"), {
+    type: "line",
+    data: {
+      labels: currents,
+      datasets: [{
+        label: "전력손실 (W)",
+        data: dataP,
+        borderColor: "#c9781c",
+        backgroundColor: "rgba(201,120,28,0.12)",
+        fill: true,
+        tension: 0.25,
+        pointRadius: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { title: { display: true, text: "소비전류 (A)" } },
+        y: { title: { display: true, text: "전력손실 (W)" } }
+      },
+      plugins: {
+        tooltip: {
+          callbacks: {
+            label: (ctx) => `전력손실: ${ctx.parsed.y.toFixed(3)} W`
+          }
+        }
+      }
+    }
+  });
+}
+
+/* ---------------------------------------------------
+   거리 슬라이더
+--------------------------------------------------- */
+function renderSlider(base) {
+  const d = parseFloat($("distSlider").value);
+  $("distSliderVal").textContent = `현재: ${d} m`;
+  const r = calcCore({ ...base, distance: d });
+
+  let html = "";
+  if (r.limitNote) {
+    html = `<span class="status-pill warn">조건 불충족</span> ${r.limitNote}`;
+  } else {
+    const diff = r.maxDistance - d;
+    const statusHtml = r.isOk
+      ? `<span class="status-pill ok">정상 작동 가능</span>`
+      : `<span class="status-pill warn">전압 부족 가능성</span>`;
+    html = `
+      ${statusHtml}
+      <div style="margin-top:8px;font-size:0.88rem;">
+        센서 전달전압: <b>${fmt(r.vsensor)} V</b> ／
+        정상 작동 최대 거리: <b>${fmt(r.maxDistance)} m</b> ／
+        현재 거리와 최대 거리의 차이: <b>${fmt(diff)} m</b>
+        ${diff < 0 ? "(최대 거리를 초과했습니다)" : "(여유 거리)"}
+      </div>`;
+  }
+  $("sliderResultBox").innerHTML = html;
+}
+
+/* ---------------------------------------------------
+   자동 결과 해석 문장 생성
+--------------------------------------------------- */
+function buildAnalysisText(v, r, distRows, areaRows, currentRows) {
+  const matLabel = elMaterial.value === "copper" ? "구리"
+    : elMaterial.value === "aluminum" ? "알루미늄" : "사용자 지정 재료";
+
+  const first = distRows[0];
+  const last = distRows[distRows.length - 1];
+
+  let text = "";
+  text += `공급전압 ${fmt(v.voltage,1)}V, 소비전류 ${fmt(v.current,2)}A, ${matLabel} 전선 ${fmt(v.area,2)}mm² 조건에서 `;
+  text += `센서까지의 거리를 ${first.key}m에서 ${last.key}m로 증가시키자 전선 저항은 ${fmt(first.resistance)}Ω에서 ${fmt(last.resistance)}Ω으로 증가하였다. `;
+  text += `이에 따라 센서 전달전압은 ${fmt(first.vsensor)}V에서 ${fmt(last.vsensor)}V로 낮아졌다. `;
+
+  const overLimitRow = distRows.find((row) => !row.isOk && !row.limitNote);
+  if (overLimitRow) {
+    text += `${overLimitRow.key}m에서는 설정한 최소 작동전압 ${fmt(v.minVoltage,1)}V보다 낮아 전압 부족 가능성이 나타났다.\n\n`;
+  } else {
+    text += `비교한 거리 범위 안에서는 모두 최소 작동전압 ${fmt(v.minVoltage,1)}V 이상을 유지하였다.\n\n`;
+  }
+
+  const aFirst = areaRows[0];
+  const aLast = areaRows[areaRows.length - 1];
+  text += `한편 편도 거리 100m로 고정한 상태에서 전선 단면적을 ${aFirst.key}mm²에서 ${aLast.key}mm²로 늘리자 `;
+  text += `전압강하는 ${fmt(aFirst.vdrop)}V에서 ${fmt(aLast.vdrop)}V로 감소하였고, 센서 전달전압은 ${fmt(aFirst.vsensor)}V에서 ${fmt(aLast.vsensor)}V로 높아졌다. `;
+  text += `이는 단면적이 커질수록 전선의 저항이 줄어들기 때문이다.\n\n`;
+
+  const cFirst = currentRows[0];
+  const cLast = currentRows[currentRows.length - 1];
+  text += `소비전류를 ${cFirst.key}A에서 ${cLast.key}A로 늘리자 전력손실은 ${fmt(cFirst.ploss)}W에서 ${fmt(cLast.ploss)}W로 크게 증가하였다. `;
+  text += `이는 전력손실이 전류의 제곱에 비례하기 때문이다.\n\n`;
+
+  if (r.limitNote) {
+    text += `현재 조건에서는 ${r.limitNote}\n\n`;
+  } else {
+    text += `현재 입력 조건(거리 ${fmt(v.distance,1)}m, 단면적 ${fmt(v.area,2)}mm²)에서 센서가 정상 작동할 수 있는 최대 편도 거리는 약 ${fmt(r.maxDistance)}m이며, `;
+    text += `현재 거리를 유지하면서 정상 작동에 필요한 최소 전선 단면적은 약 ${fmt(r.minArea)}mm²로 계산되었다.\n\n`;
+  }
+
+  text += `다만 이 웹앱의 계산 결과는 직류회로의 이상적인 조건을 가정한 값이며, 온도 변화, 접촉저항, 전류의 순간 변동 등은 반영하지 않은 교육용 참고 자료임을 유의해야 한다.`;
+
+  return text;
+}
+
+/* ---------------------------------------------------
+   CSV 내보내기
+--------------------------------------------------- */
+function exportCSV(distRows, areaRows, currentRows) {
+  let csv = "\uFEFF"; // BOM (한글 깨짐 방지)
+  csv += "구분,조건값,전선저항(Ω),전압강하(V),센서전달전압(V),전력손실(W),상태\n";
+
+  distRows.forEach((r) => {
+    csv += `거리비교,${r.key}m,${fmt(r.resistance)},${fmt(r.vdrop)},${fmt(r.vsensor)},${fmt(r.ploss)},${r.limitNote ? "조건불충족" : (r.isOk ? "정상 작동 가능" : "전압 부족 가능성")}\n`;
+  });
+  areaRows.forEach((r) => {
+    csv += `단면적비교,${r.key}mm2,${fmt(r.resistance)},${fmt(r.vdrop)},${fmt(r.vsensor)},${fmt(r.ploss)},${r.limitNote ? "조건불충족" : (r.isOk ? "정상 작동 가능" : "전압 부족 가능성")}\n`;
+  });
+  currentRows.forEach((r) => {
+    csv += `전류비교,${r.key}A,${fmt(r.resistance)},${fmt(r.vdrop)},${fmt(r.vsensor)},${fmt(r.ploss)},${r.limitNote ? "조건불충족" : (r.isOk ? "정상 작동 가능" : "전압 부족 가능성")}\n`;
+  });
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "센서배선_시뮬레이션_결과.csv";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/* ---------------------------------------------------
+   전체 갱신 흐름
+--------------------------------------------------- */
+let lastRows = { dist: null, area: null, current: null };
+let lastAnalysis = "";
+
+function runAll() {
+  clearError();
+  let v;
+  try {
+    v = readInputs();
+    validateInputs(v);
+    const r = calcCore(v);
+
+    renderResultCards(v, r);
+
+    const distRows = renderTableDistance(v);
+    const areaRows = renderTableArea(v);
+    const currentRows = renderTableCurrent(v);
+    lastRows = { dist: distRows, area: areaRows, current: currentRows };
+
+    renderChart1(v);
+    renderChart2(v);
+    renderChart3(v);
+
+    // 슬라이더 범위 값도 현재 입력의 거리로 동기화(최초/기본값 복원 시)
+    renderSlider(v);
+
+    lastAnalysis = buildAnalysisText(v, r, distRows, areaRows, currentRows);
+    $("analysisText").textContent = lastAnalysis;
+
+  } catch (e) {
+    showError(e.message);
+    $("resultCards").innerHTML = "";
+    $("analysisText").textContent = "입력값을 수정한 뒤 다시 계산해주세요.";
+  }
+}
+
+/* ---------------------------------------------------
+   이벤트 연결
+--------------------------------------------------- */
+elMaterial.addEventListener("change", () => { onMaterialChange(); runAll(); });
+
+$("btnCalc").addEventListener("click", runAll);
+
+$("btnReset").addEventListener("click", () => {
+  elVoltage.value = DEFAULTS.voltage;
+  elDistance.value = DEFAULTS.distance;
+  elArea.value = DEFAULTS.area;
+  elCurrent.value = DEFAULTS.current;
+  elMinVoltage.value = DEFAULTS.minVoltage;
+  elMaterial.value = DEFAULTS.material;
+  elResistivity.value = DEFAULTS.resistivity;
+  onMaterialChange();
+  $("distSlider").value = DEFAULTS.distance;
+  runAll();
+});
+
+$("btnCompare").addEventListener("click", () => {
+  runAll();
+  document.getElementById("tableDistance").closest("section").scrollIntoView({ behavior: "smooth" });
+});
+
+$("btnCSV").addEventListener("click", () => {
+  if (!lastRows.dist) { runAll(); }
+  exportCSV(lastRows.dist, lastRows.area, lastRows.current);
+});
+
+$("btnCopyAnalysis").addEventListener("click", async () => {
+  if (!lastAnalysis) runAll();
+  try {
+    await navigator.clipboard.writeText(lastAnalysis);
+    const btn = $("btnCopyAnalysis");
+    const original = btn.textContent;
+    btn.textContent = "복사 완료!";
+    setTimeout(() => { btn.textContent = original; }, 1500);
+  } catch (e) {
+    alert("클립보드 복사에 실패했습니다. 직접 텍스트를 선택하여 복사해주세요.");
+  }
+});
+
+$("distSlider").addEventListener("input", () => {
+  clearError();
+  try {
+    const v = readInputs();
+    validateInputs(v);
+    renderSlider(v);
+  } catch (e) {
+    $("sliderResultBox").innerHTML = `<span style="color:var(--warn-red);">${e.message}</span>`;
+  }
+});
+
+// 입력값이 바뀔 때마다 슬라이더 결과만 즉시 갱신(전체 재계산은 계산하기 버튼으로)
+[elVoltage, elArea, elCurrent, elMinVoltage, elResistivity].forEach((el) => {
+  el.addEventListener("change", () => {
+    try {
+      const v = readInputs();
+      validateInputs(v);
+      renderSlider(v);
+    } catch (e) { /* 계산하기 버튼에서 오류 표시 */ }
+  });
+});
+
+/* ---------------------------------------------------
+   초기 실행
+--------------------------------------------------- */
+onMaterialChange();
+runAll();
+</script>
+</body>
+</html>
